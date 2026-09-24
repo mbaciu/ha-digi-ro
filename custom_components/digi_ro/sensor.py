@@ -36,6 +36,27 @@ def _to_date(value: str | None) -> date | None:
         return None
 
 
+def _invoice_history(a: AddressInvoices) -> list[dict[str, Any]]:
+    """Every invoice listed on My Digi (current and paid), newest first."""
+    rows = []
+    for inv in a.history:
+        issued = _to_date(inv.get("issue_date"))
+        amount = inv.get("amount")
+        if issued is None or amount is None:
+            continue
+        rows.append({"date": issued.isoformat(), "amount": round(float(amount), 2)})
+    return rows
+
+
+def _monthly_totals(a: AddressInvoices) -> dict[str, float]:
+    """Invoiced lei per calendar month, {"YYYY-MM": lei}."""
+    totals: dict[str, float] = {}
+    for row in _invoice_history(a):
+        key = row["date"][:7]
+        totals[key] = round(totals.get(key, 0.0) + row["amount"], 2)
+    return dict(sorted(totals.items()))
+
+
 @dataclass(frozen=True, kw_only=True)
 class DigiSensorDescription(SensorEntityDescription):
     """Describes a Digi sensor derived from one address's invoices."""
@@ -58,6 +79,8 @@ SENSORS: tuple[DigiSensorDescription, ...] = (
             "status": a.latest.get("status"),
             "pdf_url": a.latest.get("pdf_url"),
             "services": a.latest.get("services"),
+            "history": _invoice_history(a),
+            "monthly_totals": _monthly_totals(a),
         },
     ),
     DigiSensorDescription(

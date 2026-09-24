@@ -13,7 +13,9 @@ amount and due date, and anything left to pay — for every address on your acco
 
 **Per address** (one device each):
 - **Last invoice amount** (RON) — with invoice number, description, status, the
-  **PDF download link**, and the per-service breakdown as attributes.
+  **PDF download link**, and the per-service breakdown as attributes. Every invoice
+  My Digi lists is in `history` (date + amount) and summed per month in
+  `monthly_totals` (`{"YYYY-MM": lei}`).
 - **Last invoice date** and **Last invoice due date**.
 - **Unpaid total** (RON) — what's still to pay, with the list of unpaid invoices
   (amount, due date, PDF link) as attributes.
