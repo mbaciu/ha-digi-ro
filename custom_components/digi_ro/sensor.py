@@ -18,7 +18,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CURRENCY_RON, DOMAIN
+from .const import CURRENCY_RON, DOMAIN, INVOICES_PAGE_URL, PAY_URL
 from .coordinator import DigiDataCoordinator
 from .models import AddressInvoices
 
@@ -57,6 +57,41 @@ def _monthly_totals(a: AddressInvoices) -> dict[str, float]:
     return dict(sorted(totals.items()))
 
 
+# ---- fork additions: derived figures ---------------------------------------------------------
+def _unpaid(a: AddressInvoices) -> list[dict[str, Any]]:
+    return [i for i in a.history if (i.get("rest") or 0) > 0 or "neach" in (i.get("status") or "").lower()]
+
+
+def _next_due(a: AddressInvoices) -> date | None:
+    dues = [d for d in (_to_date(i.get("due_date")) for i in _unpaid(a)) if d]
+    return min(dues) if dues else None
+
+
+def _in_year(a: AddressInvoices, year: int, paid_only: bool) -> float:
+    unpaid_ids = {i.get("invoice_id") for i in _unpaid(a)}
+    total = 0.0
+    for inv in a.history:
+        d = _to_date(inv.get("issue_date"))
+        if d and d.year == year and inv.get("amount") is not None and not (paid_only and inv.get("invoice_id") in unpaid_ids):
+            total += float(inv["amount"])
+    return round(total, 2)
+
+
+def _next_invoice(a: AddressInvoices) -> date | None:
+    """Next issue date from the median issue day of the last invoices (Digi bills monthly)."""
+    from statistics import median
+
+    days = sorted(d for d in (_to_date(i.get("issue_date")) for i in a.history) if d)
+    if not days:
+        return None
+    last = days[-1]
+    day = int(median(d.day for d in days[-6:]))
+    y, m = (last.year + 1, 1) if last.month == 12 else (last.year, last.month + 1)
+    from calendar import monthrange
+
+    return date(y, m, min(day, monthrange(y, m)[1]))
+
+
 @dataclass(frozen=True, kw_only=True)
 class DigiSensorDescription(SensorEntityDescription):
     """Describes a Digi sensor derived from one address's invoices."""
@@ -79,6 +114,8 @@ SENSORS: tuple[DigiSensorDescription, ...] = (
             "status": a.latest.get("status"),
             "pdf_url": a.latest.get("pdf_url"),
             "services": a.latest.get("services"),
+            "pay_url": PAY_URL,
+            "invoices_url": INVOICES_PAGE_URL,
             "history": _invoice_history(a),
             "monthly_totals": _monthly_totals(a),
         },
@@ -111,6 +148,33 @@ SENSORS: tuple[DigiSensorDescription, ...] = (
                 if (i.get("rest") or 0) > 0 or "neach" in (i.get("status") or "").lower()
             ]
         },
+    ),
+    DigiSensorDescription(
+        key="next_due_date",
+        translation_key="next_due_date",
+        icon="mdi:calendar-alert",
+        device_class=SensorDeviceClass.DATE,
+        value_fn=_next_due,
+        attrs_fn=lambda a: {"pay_url": PAY_URL},
+    ),
+    DigiSensorDescription(
+        key="paid_this_year",
+        translation_key="paid_this_year",
+        icon="mdi:cash-check",
+        native_unit_of_measurement=CURRENCY_RON,
+        device_class=SensorDeviceClass.MONETARY,
+        value_fn=lambda a: _in_year(a, date.today().year, True),
+        attrs_fn=lambda a: {"year": date.today().year,
+                            "invoiced_this_year": _in_year(a, date.today().year, False),
+                            "paid_last_year": _in_year(a, date.today().year - 1, True)},
+    ),
+    DigiSensorDescription(
+        key="next_invoice",
+        translation_key="next_invoice",
+        icon="mdi:calendar-clock-outline",
+        device_class=SensorDeviceClass.DATE,
+        value_fn=_next_invoice,
+        attrs_fn=lambda a: {"estimated": True},
     ),
     DigiSensorDescription(
         key="unpaid_count",
@@ -192,4 +256,13 @@ class DigiSensor(CoordinatorEntity[DigiDataCoordinator], SensorEntity):
         address = self._address
         if address is None or self.entity_description.attrs_fn is None:
             return None
-        return self.entity_description.attrs_fn(address)
+        attrs = self.entity_description.attrs_fn(address)
+        if self.entity_description.key == "last_invoice_amount":  # fork: link that opens without a Digi login
+            attrs["pdf_link"] = self.coordinator.pdf_link(address.latest)
+        if self.entity_description.key == "unpaid_total":
+            for inv, row in zip(_unpaid(address), attrs.get("invoices", [])):
+                row["pdf_link"] = self.coordinator.pdf_link(inv)
+            attrs["pay_url"] = PAY_URL
+        return attrs
+
+    _unrecorded_attributes = frozenset({"history", "monthly_totals", "services", "invoices", "pdf_url", "pdf_link"})

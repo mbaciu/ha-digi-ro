@@ -323,6 +323,19 @@ class DigiApiClient:
 
     # -- Data fetch -----------------------------------------------------------
 
+    async def download_pdf(self, url: str) -> bytes:
+        """The invoice PDF behind a My Digi pdf-download link (needs the session)."""
+        try:
+            resp = await self._request("GET", url, allow_redirects=True)
+            body = await resp.read()
+        except aiohttp.ClientError as err:
+            raise DigiError(f"PDF download failed: {err}") from err
+        if "/auth/" in str(resp.url):
+            raise DigiReauthRequired("Session expired")
+        if not body.startswith(b"%PDF"):
+            raise DigiError("PDF download did not return a PDF")
+        return body
+
     async def async_fetch_data(self, history_limit: int = 6) -> DigiData:
         try:
             resp = await self._request("GET", INVOICES_URL, allow_redirects=True)

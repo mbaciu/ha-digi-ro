@@ -1,3 +1,32 @@
+# Digi Romania for Home Assistant (bills fork)
+
+Fork of [pant3ras/ha-digi-ro](https://github.com/pant3ras/ha-digi-ro) (MIT, © 2026 PanTeraS; login,
+2FA and page parsing adapted by PanTeraS from HAForgeLabs/utilitati_romania). Same domain
+(`digi_ro`) and config entries, so it replaces the original in place without a new sign-in.
+
+Sign-in is unchanged: e-mail + password + the SMS / e-mail verification code, entered in Home
+Assistant; the integration then keeps its own ~90-day session.
+
+## Added in this fork
+- **Pay link** `pay_url` = https://www.digi.ro/plata on the invoice sensors and the binary sensors.
+- **PDFs through Home Assistant**: `pdf_link` (signed, 30 days) opens the invoice without a Digi
+  login - served by `/api/digi_ro/<entry>/invoice/<id>` with the integration's own session.
+  (`pdf_url` is still the raw My Digi link, which needs a browser logged in to Digi.)
+- **Sensors per address**: Next due date, Paid this year (`invoiced_this_year`, `paid_last_year`),
+  Next invoice (estimated from the median issue day).
+- **Binary sensors**: Payment due (`amount`, `due_date`, `overdue`, `pdf_url`, `pay_url`), Payment overdue.
+- **Events**: `digi_ro_new_invoice` (number, date, due_date, amount, unpaid, pdf_url, pay_url) and
+  `digi_ro_invoice_paid`.
+- **Options**: base URL for the PDF links (default: Home Assistant's own URL).
+
+## Dashboard
+Ready-made cards (an agenda of due dates and one utility card per provider) are in
+[mbaciu/ha-bills-cards](https://github.com/mbaciu/ha-bills-cards).
+
+---
+
+## Original README (pant3ras/ha-digi-ro)
+
 ![Digi Romania](https://raw.githubusercontent.com/pant3ras/ha-digi-ro/master/custom_components/digi_ro/brand/logo.png)
 
 # Digi Romania for Home Assistant

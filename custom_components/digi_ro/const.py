@@ -41,3 +41,11 @@ USER_AGENT = (
 )
 
 CURRENCY_RON = "RON"
+
+# ---- fork additions (2026-12-02): pay link, PDF proxy, events -------------------------------
+PAY_URL = f"{BASE_URL}/plata"
+INVOICES_PAGE_URL = f"{BASE_URL}/my-account/invoices"
+CONF_BASE_URL = "link_base_url"
+INVOICE_VIEW_URL = "/api/digi_ro/{entry_id}/invoice/{invoice_id}"
+EVENT_NEW_INVOICE = "digi_ro_new_invoice"
+EVENT_INVOICE_PAID = "digi_ro_invoice_paid"

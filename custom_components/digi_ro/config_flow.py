@@ -280,3 +280,29 @@ class DigiConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         self._reauth_entry = self._get_reauth_entry()
         return await self.async_step_user()
+
+
+
+# ---- fork addition: base URL for the invoice PDF links ----------------------------------------
+import voluptuous as _vol
+from homeassistant.config_entries import OptionsFlow as _OptionsFlow
+from homeassistant.core import callback as _callback
+
+
+class DigiOptionsFlow(_OptionsFlow):
+    async def async_step_init(self, user_input=None):
+        if user_input is not None:
+            url = (user_input.get("link_base_url") or "").strip().rstrip("/")
+            return self.async_create_entry(data={"link_base_url": url} if url else {})
+        cur = self.config_entry.options.get("link_base_url", "")
+        return self.async_show_form(step_id="init", data_schema=_vol.Schema(
+            {_vol.Optional("link_base_url", description={"suggested_value": cur}): str}))
+
+
+@staticmethod
+@_callback
+def _digi_get_options_flow(config_entry):
+    return DigiOptionsFlow()
+
+
+DigiConfigFlow.async_get_options_flow = _digi_get_options_flow

@@ -47,11 +47,49 @@
   },
   "entity": {
     "sensor": {
-      "last_invoice_amount": { "name": "Last invoice amount" },
-      "last_invoice_date": { "name": "Last invoice date" },
-      "last_invoice_due_date": { "name": "Last invoice due date" },
-      "unpaid_total": { "name": "Unpaid total" },
-      "unpaid_count": { "name": "Unpaid invoices" }
+      "last_invoice_amount": {
+        "name": "Last invoice amount"
+      },
+      "last_invoice_date": {
+        "name": "Last invoice date"
+      },
+      "last_invoice_due_date": {
+        "name": "Last invoice due date"
+      },
+      "unpaid_total": {
+        "name": "Unpaid total"
+      },
+      "unpaid_count": {
+        "name": "Unpaid invoices"
+      },
+      "next_due_date": {
+        "name": "Next due date"
+      },
+      "paid_this_year": {
+        "name": "Paid this year"
+      },
+      "next_invoice": {
+        "name": "Next invoice (estimated)"
+      }
+    },
+    "binary_sensor": {
+      "payment_due": {
+        "name": "Payment due"
+      },
+      "overdue": {
+        "name": "Payment overdue"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Digi",
+        "description": "Base URL for the invoice PDF links (e.g. https://ha.example.com). Empty = Home Assistant's own URL.",
+        "data": {
+          "link_base_url": "Base URL"
+        }
+      }
     }
   }
 }
