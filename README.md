@@ -69,8 +69,8 @@ credential) and is only used to sign in.
 
 ## Installation
 
-### Via HACS (custom repository)
-1. HACS → ⋮ → **Custom repositories**.
+### Via the Marketplace (Home Assistant 2026.12+; HACS before that)
+1. **Settings → Marketplace → Add from link** (older: HACS → ⋮ → **Custom repositories**).
 2. Add this repo URL, category **Integration**.
 3. Install **Digi Romania**, then restart Home Assistant.
 
